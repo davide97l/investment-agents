@@ -11,7 +11,7 @@ Built as the bare-minimum version of a bigger design — a working harness first
 ```mermaid
 flowchart LR
     A["company name"] --> R[research]
-    R --> C[competitors \| opportunities]
+    R --> C["competitors or opportunities"]
     C --> S[synthesize]
     S --> V[save]
     V --> DB[(SQLite)]
