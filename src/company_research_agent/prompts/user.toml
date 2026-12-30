@@ -1,0 +1,55 @@
+# User-message templates for the graph nodes (one per node).
+# {company}, {company_research}, {competitor_research} are substituted at
+# runtime by prompts/__init__.py.
+
+[researcher]
+text = """
+Research the company: {company}
+
+Cover what it does, its stage (startup or public), founders, scale, and
+recent news. Cite sources.
+"""
+
+[competitors]
+text = """
+Target company: {company}
+
+Company research you can lean on:
+{company_research}
+
+Identify {competitors_min}-{competitors_max} competitors and analyze how they compare. Cite sources.
+"""
+
+[synthesizer]
+text = """
+Company: {company}
+
+## Company research
+{company_research}
+
+## Competitor research
+{competitor_research}
+"""
+
+[opportunities]
+text = """
+Target company: {company}
+
+Company research you can lean on:
+{company_research}
+
+Identify the most promising business opportunities for the company and analyze
+why they fit. Cite sources.
+"""
+
+[synthesizer_opportunities]
+text = """
+Company: {company}
+
+## Company research
+{company_research}
+
+## Opportunity research
+{opportunity_research}
+"""
+
