@@ -115,7 +115,9 @@ async def _analyze(
 
     print(f"Saved to database: {settings.database_path} (id {final.get('saved_id')})")
     print(f"Report file: {report_path}")
-    if tracing.trace_url:
+    saved_id = final.get("saved_id")
+    if saved_id is not None and tracing.trace_id:
+        db.update_trace_id(saved_id, tracing.trace_id)
         print(f"Trace: {tracing.trace_url}")
     print("\n" + "=" * 70 + "\n")
     print(markdown)

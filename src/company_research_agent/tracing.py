@@ -57,10 +57,15 @@ class Tracing:
             flush()
 
     @property
-    def trace_url(self) -> str | None:
+    def trace_id(self) -> str | None:
+        """Langfuse trace id of the run (set once tracing is active)."""
         if self.handler is None:
             return None
-        trace_id = getattr(self.handler, "last_trace_id", None)
+        return getattr(self.handler, "last_trace_id", None)
+
+    @property
+    def trace_url(self) -> str | None:
+        trace_id = self.trace_id
         if not trace_id:
             return None
         host = os.environ.get("LANGFUSE_HOST", CLOUD_HOST).rstrip("/")

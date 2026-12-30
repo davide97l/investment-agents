@@ -46,3 +46,17 @@ def test_opportunities_mode_gets_its_own_trace_name():
 def test_config_without_handler_is_metadata_only():
     tracing = Tracing(metadata={"langfuse_trace_name": "x"})
     assert tracing.config() == {"metadata": {"langfuse_trace_name": "x"}}
+
+
+def test_trace_id_exposes_handler_trace():
+    class FakeHandler:
+        last_trace_id = "trace-123"
+
+    tracing = Tracing(handler=FakeHandler())
+    assert tracing.trace_id == "trace-123"
+    assert tracing.trace_url.endswith("/trace/trace-123")
+
+
+def test_trace_id_none_without_handler():
+    assert Tracing().trace_id is None
+    assert Tracing().trace_url is None
