@@ -187,6 +187,24 @@ def main(argv: list[str] | None = None) -> int:
         "dedupe",
         help="remove duplicate analyses from the database, keeping the latest per company",
     )
+    eval_p = subparsers.add_parser("eval", help="evaluate saved analyses with an LLM judge")
+    eval_p.add_argument(
+        "--company",
+        default=None,
+        help="evaluate only this company's latest analysis",
+    )
+    eval_p.add_argument(
+        "--mode",
+        choices=["competitors", "opportunities"],
+        default="competitors",
+        help="mode to look up when --company is given",
+    )
+    eval_p.add_argument(
+        "--limit",
+        type=int,
+        default=5,
+        help="how many latest analyses to evaluate when --company is not given",
+    )
 
     args = parser.parse_args(argv)
     settings = Settings()
@@ -195,6 +213,19 @@ def main(argv: list[str] | None = None) -> int:
         return _list(settings)
     if args.command == "dedupe":
         return _dedupe(settings)
+    if args.command == "eval":
+        if not settings.llm_api_key:
+            print(
+                "error: LLM_API_KEY is not set. Add it to .env (see .env.example) "
+                "or export it in your shell.",
+                file=sys.stderr,
+            )
+            return 2
+        from .evals import run_eval  # lazy import: evals stays separate from agent code
+
+        return asyncio.run(
+            run_eval(settings, company=args.company, mode=args.mode, limit=args.limit)
+        )
 
     competitors_min = (
         args.competitors_min if args.competitors_min is not None else settings.competitors_min

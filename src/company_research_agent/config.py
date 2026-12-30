@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_base_url: str = "https://api.deepseek.com"
     llm_model: str = "deepseek-chat"
+    judge_model: str = ""  # optional separate model for LLM-as-judge (empty = llm_model)
 
     # Analysis
     competitors_min: int = 5  # minimum competitors to identify

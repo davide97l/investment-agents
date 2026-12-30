@@ -10,13 +10,21 @@ from .config import Settings
 from .report import CompetitorsReport, OpportunityReport
 
 
-def make_chat_model(settings: Settings) -> ChatOpenAI:
-    """OpenAI-compatible chat model (DeepSeek by default)."""
+def make_chat_model(
+    settings: Settings,
+    model: str | None = None,
+    temperature: float = 0.2,
+) -> ChatOpenAI:
+    """OpenAI-compatible chat model (DeepSeek by default).
+
+    ``model`` overrides the configured model id (used by the eval judge);
+    ``temperature`` defaults to 0.2 for analysis calls.
+    """
     return ChatOpenAI(
-        model=settings.llm_model,
+        model=model or settings.llm_model,
         api_key=settings.llm_api_key,
         base_url=settings.llm_base_url,
-        temperature=0.2,
+        temperature=temperature,
         timeout=90,
         max_retries=2,
     )

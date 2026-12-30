@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS analyses (
     mode TEXT NOT NULL DEFAULT 'competitors',
     created_at TEXT NOT NULL,
     report_json TEXT NOT NULL,
-    markdown TEXT NOT NULL
+    markdown TEXT NOT NULL,
+    research_json TEXT
 );
 """
 
@@ -39,21 +40,30 @@ class Database:
         report: dict[str, Any],
         markdown: str,
         mode: str = "competitors",
+        research: dict[str, Any] | None = None,
     ) -> int:
         """Insert an analysis and return its row id."""
         with sqlite3.connect(self.path) as conn:
             cursor = conn.execute(
-                "INSERT INTO analyses (company, mode, created_at, report_json, markdown)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (company, mode, _now(), json.dumps(report, ensure_ascii=False), markdown),
+                "INSERT INTO analyses (company, mode, created_at, report_json, markdown,"
+                " research_json) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    company,
+                    mode,
+                    _now(),
+                    json.dumps(report, ensure_ascii=False),
+                    markdown,
+                    json.dumps(research, ensure_ascii=False) if research else None,
+                ),
             )
             return int(cursor.lastrowid)
 
     def get(self, analysis_id: int) -> dict[str, Any] | None:
-        """Fetch one analysis by id, with the report parsed back into a dict."""
+        """Fetch one analysis by id, with report/research parsed back into dicts."""
         with sqlite3.connect(self.path) as conn:
             row = conn.execute(
-                "SELECT id, company, created_at, report_json, markdown FROM analyses WHERE id = ?",
+                "SELECT id, company, mode, created_at, report_json, markdown, research_json"
+                " FROM analyses WHERE id = ?",
                 (analysis_id,),
             ).fetchone()
         if row is None:
@@ -61,17 +71,19 @@ class Database:
         return {
             "id": row[0],
             "company": row[1],
-            "created_at": row[2],
-            "report": json.loads(row[3]),
-            "markdown": row[4],
+            "mode": row[2],
+            "created_at": row[3],
+            "report": json.loads(row[4]),
+            "markdown": row[5],
+            "research": json.loads(row[6]) if row[6] else None,
         }
 
     def find_latest(self, company: str, mode: str = "competitors") -> dict[str, Any] | None:
         """Return the most recent analysis for a company + mode (case-insensitive)."""
         with sqlite3.connect(self.path) as conn:
             row = conn.execute(
-                "SELECT id, company, created_at, report_json, markdown FROM analyses"
-                " WHERE company = ? COLLATE NOCASE AND mode = ?"
+                "SELECT id, company, mode, created_at, report_json, markdown, research_json"
+                " FROM analyses WHERE company = ? COLLATE NOCASE AND mode = ?"
                 " ORDER BY id DESC LIMIT 1",
                 (company, mode),
             ).fetchone()
@@ -80,9 +92,11 @@ class Database:
         return {
             "id": row[0],
             "company": row[1],
-            "created_at": row[2],
-            "report": json.loads(row[3]),
-            "markdown": row[4],
+            "mode": row[2],
+            "created_at": row[3],
+            "report": json.loads(row[4]),
+            "markdown": row[5],
+            "research": json.loads(row[6]) if row[6] else None,
         }
 
     def dedupe(self) -> int:
@@ -102,18 +116,19 @@ class Database:
         """Return recent analyses (most recent first), without the full text."""
         with sqlite3.connect(self.path) as conn:
             rows = conn.execute(
-                "SELECT id, company, created_at, report_json FROM analyses"
+                "SELECT id, company, mode, created_at, report_json FROM analyses"
                 " ORDER BY id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
         out: list[dict[str, Any]] = []
         for row in rows:
-            report = json.loads(row[3])
+            report = json.loads(row[4])
             out.append(
                 {
                     "id": row[0],
                     "company": row[1],
-                    "created_at": row[2],
+                    "mode": row[2],
+                    "created_at": row[3],
                     "verdict": report.get("verdict", "")[:120],
                 }
             )

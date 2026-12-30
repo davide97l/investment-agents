@@ -73,6 +73,26 @@ Companies already in the database are served from cache without new research
 unless `--force` is passed. Cache and rows are keyed by `(company, mode)`, so
 `competitors` and `opportunities` analyses of the same company coexist.
 
+## Evaluation (LLM-as-judge)
+
+Saved analyses can be graded by an LLM judge against the original task, the
+source documents the agents gathered, and a fixed rubric (task adherence,
+grounding, completeness, source quality, coherence).
+
+```bash
+uv run company-agent eval --company "Notion" --mode competitors  # one company
+uv run company-agent eval --limit 10                            # latest 10 analyses
+```
+
+- One eval report per company in `reports/eval/<company>_<mode>_eval_YYYYMMDD.md`
+- The judge runs at temperature 0; set `JUDGE_MODEL` to use a different model
+  than the agent's
+- When Langfuse keys are configured, the judge automatically runs as a Langfuse
+  **experiment** (item-level axis scores, run-level average score, LLM
+  usage/cost per item) — otherwise it judges inline
+- The research notes are persisted per analysis (`research_json`) so the judge
+  can compare the report against what the agents actually read
+
 ## Configuration (`.env`)
 
 | Variable | Default | Notes |
@@ -80,6 +100,7 @@ unless `--force` is passed. Cache and rows are keyed by `(company, mode)`, so
 | `LLM_API_KEY` | — | required; any OpenAI-compatible provider |
 | `LLM_BASE_URL` | `https://api.deepseek.com` | provider endpoint |
 | `LLM_MODEL` | `deepseek-chat` | model id |
+| `JUDGE_MODEL` | — | optional separate model for the eval judge (empty = `LLM_MODEL`) |
 | `COMPETITORS_MIN` | `5` | minimum competitors to identify |
 | `COMPETITORS_MAX` | `8` | maximum competitors to identify |
 | `MAX_RECURSION_LIMIT` | `24` | max agent loop steps per research/competitor agent (~11 tool rounds) |
@@ -95,13 +116,14 @@ unless `--force` is passed. Cache and rows are keyed by `(company, mode)`, so
 src/company_research_agent/
   graph.py     LangGraph definition (research -> competitors|opportunities -> synthesize -> save)
   state.py     TypedDict state shared by all nodes
-  prompts/     All prompt prose (system prompts in *.txt, user templates in user.toml)
+  prompts/     All prompt prose (system prompts in *.txt, user templates in user.toml, judge rubric)
   tools.py     web_search + fetch_page (DuckDuckGo, keyless, fail soft)
   llm.py       Chat model + structured-output synthesizer (mode-aware)
   report.py    CompetitorsReport / OpportunityReport schemas + deterministic markdown
-  db.py        SQLite store (rows keyed by company + mode)
+  db.py        SQLite store (rows keyed by company + mode, research notes for eval)
   tracing.py   Optional Langfuse callback wiring
-  cli.py       analyze / list / dedupe commands
+  evals/       LLM-as-judge eval (separate from agent code): judge.py + runner.py
+  cli.py       analyze / list / dedupe / eval commands
 ```
 
 ## Development
@@ -116,6 +138,5 @@ make lint    # ruff check + format check
 - API server (FastAPI) around the graph
 - Web UI + SSE progress
 - More analysts (financials, valuation) and a deterministic score
-- Eval suite — layered checks (contract, golden facts, grounding, trajectory,
-  LLM judge, online monitoring); planned in
-  [`docs/eval-plan_20261230.md`](docs/eval-plan_20261230.md)
+- Eval layers beyond the LLM judge: contract assertions, golden facts,
+  grounding pre-check, trajectory evals

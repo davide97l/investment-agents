@@ -139,11 +139,18 @@ def build_graph(
 
     def save(state: AgentState) -> dict[str, Any]:
         """Node 4: persist the result to SQLite."""
+        mode = state.get("mode", "competitors")
+        research = {
+            "company_research": state.get("company_research", ""),
+            "analysis_research": state.get("competitor_research", "")
+            or state.get("opportunity_research", ""),
+        }
         saved_id = db.save(
             state["company"],
             state["report"],
             state["markdown"],
-            mode=state.get("mode", "competitors"),
+            mode=mode,
+            research=research,
         )
         return {"saved_id": saved_id}
 
